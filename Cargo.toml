@@ -1,0 +1,20 @@
+[package]
+name = "ore-slave"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+async-trait = "0.1.81"
+clap = { version = "4.5.13", features = ["derive"] }
+colored = "2.1.0"
+drillx = "2.0.0"
+ezsockets = "0.6.3"
+hex = "0.4.3"
+num_cpus = "1.16.0"
+ore-api = "2.1.0"
+serde = "1.0.204"
+serde_json = "1.0.122"
+tokio = "1.39.2"
+tracing = "0.1.40"
+tracing-subscriber = "0.3.18"
+url = "2.5.2"
