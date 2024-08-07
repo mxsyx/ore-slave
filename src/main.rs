@@ -1,15 +1,14 @@
 mod mine;
 mod session;
 
+use std::sync::Arc;
+
 use clap::{arg, Parser};
 use colored::*;
 use ezsockets::ClientConfig;
 use url::Url;
 
-pub struct Slave {
-    ws: ezsockets::Client<Self>,
-    threads: u64,
-}
+use crate::session::SlaveSession;
 
 #[derive(Parser, Debug)]
 #[command(about, version)]
@@ -25,6 +24,15 @@ pub struct Args {
 
     #[arg(long, short, value_name = "URL", help = "The URL of the mining pool")]
     pub pool: String,
+
+    #[arg(
+        long,
+        short,
+        value_name = "SECONDS",
+        help = "The number seconds before the deadline to stop mining and start submitting",
+        default_value = "5"
+    )]
+    pub buffer_time: u64,
 }
 
 #[tokio::main]
@@ -37,7 +45,7 @@ async fn main() {
     let mut threads = args.threads;
     let num_cores: u64 = num_cpus::get() as u64;
     if threads.gt(&num_cores) {
-        println!(
+        tracing::info!(
             "{} Number of threads ({}) exceeds available cores ({})",
             "WARNING".bold().yellow(),
             threads,
@@ -50,9 +58,14 @@ async fn main() {
     let mut url = Url::parse(&args.pool).unwrap();
     url.set_query(Some(format!("threads={}", threads).as_str()));
     let config = ClientConfig::new(url);
-    let (_, future) = ezsockets::connect(|ws| Slave { ws, threads }, config).await;
-
-    tracing::info!("Connecting to {}", args.pool);
+    let (_, future) = ezsockets::connect(
+        |ws| SlaveSession {
+            ws: Arc::new(ws),
+            threads,
+        },
+        config,
+    )
+    .await;
 
     future.await.unwrap();
 }
